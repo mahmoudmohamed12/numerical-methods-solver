@@ -67,8 +67,12 @@ def prepare_root(func, a, b):
     if a >= b:
         raise ValueError("a must be smaller than b.")
 
-    f_a = func(a)
-    f_b = func(b)
+    try:
+        f_a = func(a)
+        f_b = func(b)
+    except (ArithmeticError, FloatingPointError, ValueError, TypeError) as exc:
+        raise ValueError(
+            f"Cannot evaluate f at the interval endpoints: {exc}") from exc
 
     if not np.isfinite(f_a) or not np.isfinite(f_b):
         raise ValueError("Function values must be finite.")
@@ -129,7 +133,11 @@ def run_root_iterations(method, func, step_function, values, tol, max_iterations
         raise ValueError("Initial values must be finite.")
 
     if method == "bisection":
-        a, b, x = step_function(func, values[0], values[1])
+        try:
+            a, b, x = step_function(func, values[0], values[1])
+        except (ArithmeticError, FloatingPointError, ValueError, TypeError) as exc:
+            return SolverResult(method, values, False, 0, history,
+                                f"Numerical error: {exc}")
         history.append({"Iteration": 0, "a": a, "b": b, 'Midpoint (x)': x, 'f(x)': func(x) , "Absolute Error": "-", "Relative Error (%)": "-",})
 
         for k in range(1, max_iterations + 1):
@@ -239,8 +247,16 @@ def bisection_step(func, a, b):
     return a, b, c
 def newton_step(func, x0):
     x = sp.Symbol('x')
-    df_expr = sp.diff(func(x), x)      
-    df = sp.lambdify(x, df_expr)   # -> callable function for Newton-Raphson
+    df_expr = sp.diff(func(x), x)
+    if df_expr.has(sp.Derivative):
+        raise FloatingPointError(
+            "Newton-Raphson requires a differentiable expression; "
+            "the symbolic derivative could not be computed.")
+    try:
+        df = sp.lambdify(x, df_expr)   # -> callable function for Newton-Raphson
+    except Exception as exc:
+        raise FloatingPointError(
+            f"Newton-Raphson could not build the derivative: {exc}") from exc
     return x0 - (func(x0)/ df(x0))
 def secant_step(func, x0, x1):
     return x1 - (func(x1) * ((x0-x1) / (func(x0) - func(x1))))
@@ -334,14 +350,32 @@ def make_function(expr, var):
     - For symbolic input (used by newton_step's symbolic differentiation)
       it returns a SymPy object.
     - For numeric input it returns a fast lambdified float result.
+    - Out-of-domain / complex / non-finite evaluations raise
+      ``FloatingPointError`` so the iteration loops can report a clear
+      numerical error instead of silently returning NaN or a complex value.
     """
     numeric = sp.lambdify(var, expr, "numpy")
 
     def f(v):
         if isinstance(v, sp.Basic):
             return expr.subs(var, v)
-        result = numeric(v)
-        return float(result)
+        try:
+            with np.errstate(divide="raise", invalid="raise", over="raise"):
+                result = numeric(v)
+        except (ArithmeticError, FloatingPointError, ValueError, TypeError) as exc:
+            raise FloatingPointError(
+                f"f({v!r}) could not be evaluated: {exc}") from exc
+
+        array = np.asarray(result)
+        if np.iscomplexobj(array):
+            if np.max(np.abs(array.imag)) > 1e-12:
+                raise FloatingPointError(
+                    f"f({v!r}) is not real-valued (complex result).")
+            array = array.real
+        array = np.asarray(array, dtype=float)
+        if not np.all(np.isfinite(array)):
+            raise FloatingPointError(f"f({v!r}) is not finite.")
+        return float(array)
 
     return f
 

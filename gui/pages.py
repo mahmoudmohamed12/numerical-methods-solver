@@ -14,6 +14,7 @@ from PySide6.QtWidgets import (
     QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,
 )
 
+from expression import parse_expression
 from solvers import LinearSolver, RootSolver, extract_root, make_function
 from .plots import PlotWidget
 
@@ -181,7 +182,13 @@ class RootFindingPage(QWidget):
         self.maxiter_spin.setRange(1, 100000)
         self.maxiter_spin.setValue(100)
         problem_form.addRow("Max iterations", self.maxiter_spin)
-        problem_form.addRow(QLabel("Use the variable x in the expression."))
+        hint = QLabel(
+            "Use only x. Supports + - * / ^ **, implicit products (2x, 2(x+1)), "
+            "pi, e, and ln, log (base 10), log10, log2, sin, cos, tan, asin, "
+            "acos, atan, sqrt, exp, abs, sinh, cosh, tanh. Angles are in radians.")
+        hint.setWordWrap(True)
+        hint.setStyleSheet("color: #6b7280;")
+        problem_form.addRow(hint)
         input_row.addWidget(problem_group, 1)
 
         methods_group = QGroupBox("Methods (select one or more)")
@@ -255,25 +262,7 @@ class RootFindingPage(QWidget):
 
     # -------------------------------------------------------------- solving
     def _parse_function(self):
-        text = self.function_edit.text().strip()
-        if not text:
-            raise ValueError("Please enter a function f(x).")
-        x = sp.Symbol("x")
-        try:
-            expr = sp.sympify(text)
-        except (sp.SympifyError, SyntaxError) as exc:
-            raise ValueError(f"Could not parse the expression: {exc}")
-        extra = expr.free_symbols - {x}
-        if extra:
-            raise ValueError(
-                "Use only the variable 'x'. Found: " + ", ".join(str(s) for s in extra))
-        try:
-            test = float(expr.subs(x, 1.2345))
-        except Exception as exc:
-            raise ValueError(f"The expression could not be evaluated: {exc}")
-        if not np.isfinite(test):
-            raise ValueError("The expression must give finite values.")
-        return expr, x
+        return parse_expression(self.function_edit.text())
 
     def solve(self):
         self._results = []
