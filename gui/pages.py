@@ -1,10 +1,3 @@
-"""The two workspace pages: root finding and linear systems.
-
-Each page collects inputs, runs the selected solver methods from
-:mod:`solvers` (the numerical logic lives there, not here), and renders
-comparison tables and per-method iteration history.
-"""
-
 import numpy as np
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
@@ -16,12 +9,8 @@ from PySide6.QtWidgets import (
 from expression import parse_expression
 from solvers import LinearSolver, RootSolver, extract_root, make_function
 
-# --------------------------------------------------------------------------
-# Formatting helpers
-# --------------------------------------------------------------------------
 
 def fmt_number(value):
-    """Format numbers for display; keep strings like '-' as-is."""
     if isinstance(value, str):
         return value
     try:
@@ -38,13 +27,7 @@ def fmt_cell(value):
     return fmt_number(value)
 
 
-# --------------------------------------------------------------------------
-# Reusable widgets
-# --------------------------------------------------------------------------
-
 class HistoryViewer(QWidget):
-    """Method selector + table showing one solver result's iteration history."""
-
     def __init__(self, parent=None):
         super().__init__(parent)
         self.combo = QComboBox()
@@ -84,17 +67,13 @@ class HistoryViewer(QWidget):
         self.table.setRowCount(len(history))
         for row_idx, row in enumerate(history):
             for col_idx, key in enumerate(columns):
-                self.table.setItem(row_idx, col_idx,
-                                   QTableWidgetItem(fmt_cell(row.get(key, ""))))
+                self.table.setItem(row_idx, col_idx, QTableWidgetItem(fmt_cell(row.get(key, ""))))
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
         self.table.horizontalHeader().setStretchLastSection(True)
 
 
 class ComparisonTable(QTableWidget):
-    """Summary table comparing all selected methods."""
-
-    COLUMNS = ["Method", "Solution", "Converged", "Iterations",
-               "Abs. Error", "Rel. Error (%)", "Message"]
+    COLUMNS = ["Method", "Solution", "Converged", "Iterations", "Abs. Error", "Rel. Error (%)", "Message"]
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -134,18 +113,12 @@ def make_spin(value=0.0, minimum=-1e6, maximum=1e6, decimals=10, step=0.1):
     return spin
 
 
-# --------------------------------------------------------------------------
-# Root-finding page
-# --------------------------------------------------------------------------
-
 class RootFindingPage(QWidget):
-    """Select one or more root-finding methods and compare them."""
-
     METHODS = {
-        "bisection":        ("Bisection",        [("a", -1.0), ("b", 2.0)]),
-        "newton":           ("Newton-Raphson",   [("x0", 1.0)]),
-        "secant":           ("Secant",           [("x0", 0.0), ("x1", 2.0)]),
-        "modified_secant":  ("Modified Secant",  [("x0", -3.0), ("delta", 1e-4)]),
+        "bisection": ("Bisection", [("a", -1.0), ("b", 2.0)]),
+        "newton": ("Newton-Raphson", [("x0", 1.0)]),
+        "secant": ("Secant", [("x0", 0.0), ("x1", 2.0)]),
+        "modified_secant": ("Modified Secant", [("x0", -3.0), ("delta", 1e-4)]),
     }
 
     def __init__(self, parent=None):
@@ -153,11 +126,8 @@ class RootFindingPage(QWidget):
         self._results = []
         self._build_ui()
 
-    # ------------------------------------------------------------------ UI
     def _build_ui(self):
         main_layout = QVBoxLayout(self)
-
-        # ----- input area -----
         input_row = QHBoxLayout()
 
         problem_group = QGroupBox("Problem")
@@ -165,8 +135,7 @@ class RootFindingPage(QWidget):
         self.function_edit = QLineEdit("x**3 - x - 2")
         self.function_edit.setPlaceholderText("e.g. x**3 - x - 2, sin(x), exp(x) - 2")
         problem_form.addRow("f(x) =", self.function_edit)
-        self.tol_spin = make_spin(value=1e-3, minimum=1e-12, maximum=1.0,
-                                  decimals=12, step=0.001)
+        self.tol_spin = make_spin(value=1e-3, minimum=1e-12, maximum=1.0, decimals=12, step=0.001)
         problem_form.addRow("Tolerance", self.tol_spin)
         self.maxiter_spin = QSpinBox()
         self.maxiter_spin.setRange(1, 100000)
@@ -175,7 +144,8 @@ class RootFindingPage(QWidget):
         hint = QLabel(
             "Use only x. Supports + - * / ^ **, implicit products (2x, 2(x+1)), "
             "pi, e, and ln, log (base 10), log10, log2, sin, cos, tan, asin, "
-            "acos, atan, sqrt, exp, abs, sinh, cosh, tanh. Angles are in radians.")
+            "acos, atan, sqrt, exp, abs, sinh, cosh, tanh. Angles are in radians."
+        )
         hint.setWordWrap(True)
         hint.setStyleSheet("color: #6b7280;")
         problem_form.addRow(hint)
@@ -221,7 +191,6 @@ class RootFindingPage(QWidget):
 
         main_layout.addLayout(input_row)
 
-        # ----- results area -----
         results_splitter = QSplitter(Qt.Vertical)
         self.comparison = ComparisonTable()
         results_splitter.addWidget(self._wrap("Comparison", self.comparison))
@@ -239,7 +208,6 @@ class RootFindingPage(QWidget):
         layout.addWidget(widget)
         return box
 
-    # -------------------------------------------------------------- solving
     def _parse_function(self):
         return parse_expression(self.function_edit.text())
 
@@ -253,13 +221,11 @@ class RootFindingPage(QWidget):
 
         selected = [key for key, cb in self.method_checks.items() if cb.isChecked()]
         if not selected:
-            QMessageBox.warning(self, "No method selected",
-                                "Select at least one method to run.")
+            QMessageBox.warning(self, "No method selected", "Select at least one method to run.")
             return
 
         f = make_function(expr, x)
-        solver = RootSolver(tol=self.tol_spin.value(),
-                            max_iterations=self.maxiter_spin.value())
+        solver = RootSolver(tol=self.tol_spin.value(), max_iterations=self.maxiter_spin.value())
 
         errors = []
         for key in selected:
@@ -271,16 +237,14 @@ class RootFindingPage(QWidget):
                     result = solver.newton_raphson(f, spins["x0"].value())
                 elif key == "secant":
                     result = solver.secant(f, spins["x0"].value(), spins["x1"].value())
-                else:  # modified_secant
-                    result = solver.modified_secant(f, spins["x0"].value(),
-                                                    spins["delta"].value())
+                else:
+                    result = solver.modified_secant(f, spins["x0"].value(), spins["delta"].value())
                 self._results.append(result)
             except Exception as exc:
                 errors.append(f"{self.METHODS[key][0]}: {exc}")
 
         if errors:
-            QMessageBox.warning(self, "Some methods failed",
-                                "\n".join(errors))
+            QMessageBox.warning(self, "Some methods failed", "\n".join(errors))
 
         if not self._results:
             return
@@ -292,17 +256,8 @@ class RootFindingPage(QWidget):
         return fmt_number(extract_root(result))
 
 
-# --------------------------------------------------------------------------
-# Linear-systems page
-# --------------------------------------------------------------------------
-
 class LinearSystemsPage(QWidget):
-    """Solve Ax = b with Jacobi and/or Gauss-Seidel and compare them."""
-
-    EXAMPLE_A = [[10, -2, -1, -1],
-                 [-2, 10, -1, -1],
-                 [-1, -1, 10, -2],
-                 [-1, -1, -2, 10]]
+    EXAMPLE_A = [[10, -2, -1, -1], [-2, 10, -1, -1], [-1, -1, 10, -2], [-1, -1, -2, 10]]
     EXAMPLE_B = [3, 15, 27, -9]
     EXAMPLE_X0 = [0, 0, 0, 0]
 
@@ -312,7 +267,6 @@ class LinearSystemsPage(QWidget):
         self._build_ui()
         self._rebuild_table(3)
 
-    # ------------------------------------------------------------------ UI
     def _build_ui(self):
         main_layout = QVBoxLayout(self)
 
@@ -325,8 +279,7 @@ class LinearSystemsPage(QWidget):
         controls.addWidget(self.size_spin)
 
         controls.addWidget(QLabel("Tolerance:"))
-        self.tol_spin = make_spin(value=1e-3, minimum=1e-12, maximum=1.0,
-                                  decimals=12, step=0.001)
+        self.tol_spin = make_spin(value=1e-3, minimum=1e-12, maximum=1.0, decimals=12, step=0.001)
         controls.addWidget(self.tol_spin)
         controls.addWidget(QLabel("Max iterations:"))
         self.maxiter_spin = QSpinBox()
@@ -352,8 +305,7 @@ class LinearSystemsPage(QWidget):
         controls.addStretch(1)
         main_layout.addLayout(controls)
 
-        hint = QLabel("Columns A1..An are the columns of matrix A, then b (right-hand "
-                      "side), then x0 (initial guess).")
+        hint = QLabel("Columns A1..An are the columns of matrix A, then b (right-hand side), then x0 (initial guess).")
         hint.setStyleSheet("color: #6b7280;")
         main_layout.addWidget(hint)
 
@@ -369,7 +321,6 @@ class LinearSystemsPage(QWidget):
         results_splitter.setStretchFactor(1, 3)
         main_layout.addWidget(results_splitter, 1)
 
-    # ------------------------------------------------------------- matrix IO
     def _rebuild_table(self, n):
         self.matrix_table.setRowCount(n)
         self.matrix_table.setColumnCount(n + 2)
@@ -389,8 +340,7 @@ class LinearSystemsPage(QWidget):
             for j in range(n):
                 self.matrix_table.setItem(i, j, QTableWidgetItem(str(self.EXAMPLE_A[i][j])))
             self.matrix_table.setItem(i, n, QTableWidgetItem(str(self.EXAMPLE_B[i])))
-            self.matrix_table.setItem(i, n + 1,
-                                      QTableWidgetItem(str(self.EXAMPLE_X0[i])))
+            self.matrix_table.setItem(i, n + 1, QTableWidgetItem(str(self.EXAMPLE_X0[i])))
 
     def _read_system(self):
         n = self.matrix_table.rowCount()
@@ -405,8 +355,7 @@ class LinearSystemsPage(QWidget):
                 try:
                     value = float(text)
                 except ValueError:
-                    raise ValueError(
-                        f"Invalid number '{text}' at row {i + 1}, column {j + 1}.")
+                    raise ValueError(f"Invalid number '{text}' at row {i + 1}, column {j + 1}.")
                 if not np.isfinite(value):
                     raise ValueError(f"Value at row {i + 1}, column {j + 1} is not finite.")
                 if j < n:
@@ -418,7 +367,6 @@ class LinearSystemsPage(QWidget):
             A.append(row)
         return A, b, x0
 
-    # -------------------------------------------------------------- solving
     def solve(self):
         self._results = []
         try:
@@ -433,12 +381,10 @@ class LinearSystemsPage(QWidget):
         if self.gs_check.isChecked():
             selected.append(("Gauss-Seidel", "gauss_seidel"))
         if not selected:
-            QMessageBox.warning(self, "No method selected",
-                                "Select Jacobi and/or Gauss-Seidel.")
+            QMessageBox.warning(self, "No method selected", "Select Jacobi and/or Gauss-Seidel.")
             return
 
-        solver = LinearSolver(tol=self.tol_spin.value(),
-                              max_iterations=self.maxiter_spin.value())
+        solver = LinearSolver(tol=self.tol_spin.value(), max_iterations=self.maxiter_spin.value())
         errors = []
         for label, method_name in selected:
             try:

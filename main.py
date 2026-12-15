@@ -1,13 +1,6 @@
-"""Entry point for the Numerical Methods desktop application.
-
-Run with:  python main.py
-"""
-
 import os
 import sys
 
-# Make sure the folder containing main.py is on sys.path so the `gui`
-# package is found no matter where the command is run from.
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from PySide6.QtWidgets import QApplication

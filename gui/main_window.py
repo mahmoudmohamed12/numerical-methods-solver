@@ -1,5 +1,3 @@
-"""Main application window: sidebar navigation + stacked workspace pages."""
-
 from PySide6.QtCore import Qt
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QMainWindow, QPushButton, QStackedWidget,
@@ -65,7 +63,6 @@ QHeaderView::section {
     font-weight: 600;
 }
 QSplitter::handle { background-color: #e5e7eb; }
-/* ----- sidebar ----- */
 #Sidebar {
     background-color: #ffffff;
     border-right: 1px solid #e5e7eb;

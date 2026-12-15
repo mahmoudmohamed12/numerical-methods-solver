@@ -12,9 +12,6 @@ class SolverResult:
         self.message = message
 
 
-# ----------------------------
-# Validation helpers
-# ----------------------------
 def prepare_linear(A, b, x0):
     A = np.array(A, dtype=float)
     b = np.array(b, dtype=float)
@@ -53,9 +50,6 @@ def prepare_root(func, a, b):
     return a, b, None
 
 
-# ----------------------------
-# Iteration engines
-# ----------------------------
 def run_iterations(method, x0, step_function, tol, max_iterations):
     x = np.array(x0, dtype=float).copy()
     history = [{"Iteration": 0, "Value": x.copy(), "Absolute Error": "-", "Relative Error (%)": "-"}]
@@ -83,7 +77,6 @@ def run_root_iterations(method, func, step_function, values, tol, max_iterations
 
     if method == "bisection":
         a, b = float(values[0]), float(values[1])
-        # Initial midpoint
         a, b, x = step_function(func, a, b)
         history.append({"Iteration": 0, "a": a, "b": b, "Midpoint (x)": x, "f(x)": func(x), "Absolute Error": "-", "Relative Error (%)": "-"})
 
@@ -156,9 +149,6 @@ def run_root_iterations(method, func, step_function, values, tol, max_iterations
     return SolverResult(method, values, False, 0, history, "Unknown method.")
 
 
-# ----------------------------
-# Step functions
-# ----------------------------
 def jacobi_step(A, b, x):
     D = np.diag(A)
     return (b - (A @ x - D * x)) / D
@@ -212,9 +202,6 @@ def modified_secant_step(func, x, delta=1e-6):
     return x - (delta * x * fx) / denom
 
 
-# ----------------------------
-# Solver classes
-# ----------------------------
 class LinearSolver:
     def __init__(self, tol=1e-3, max_iterations=100):
         self.tol = tol
@@ -256,11 +243,7 @@ class RootSolver:
         return run_root_iterations("modified_secant", func, modified_secant_step, [x, delta], self.tol, self.max_iterations)
 
 
-# ----------------------------
-# GUI helpers
-# ----------------------------
 def make_function(expr, var):
-    """Return f(v) that evaluates the SymPy expression for numeric or symbolic v."""
     numeric = sp.lambdify(var, expr, "numpy")
 
     def f(v):
@@ -277,7 +260,6 @@ def make_function(expr, var):
 
 
 def extract_root(result):
-    """Get the final root estimate from a root result."""
     if result.history:
         last = result.history[-1]
         for key in ("Midpoint (x)", "x1", "x"):

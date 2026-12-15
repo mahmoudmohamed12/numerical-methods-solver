@@ -1,9 +1,3 @@
-"""Safe parsing of user math expressions into SymPy expressions.
-
-Supported: variable x, numbers, + - * / ^ ** parentheses, implicit multiplication
-(2x, 2(x+1)), constants pi/e, and common functions (sin, cos, tan, ln, log, sqrt, ...).
-"""
-
 import io
 import tokenize
 
@@ -17,7 +11,7 @@ from sympy.parsing.sympy_parser import (
 
 
 class ExpressionError(ValueError):
-    """Raised when the input expression is invalid or unsupported."""
+    pass
 
 
 def _ln(value):
@@ -25,7 +19,6 @@ def _ln(value):
 
 
 def _log(value, base=None):
-    # Calculator-style: log(x) is base 10; log(x, b) allows explicit base.
     return sp.log(value, 10) if base is None else sp.log(value, base)
 
 
@@ -72,12 +65,10 @@ def supported_functions_text():
 
 
 def parse_expression(text, variable="x"):
-    """Parse text into (sympy_expr, symbol). Raises ExpressionError on bad input."""
     if not isinstance(text, str) or not text.strip():
         raise ExpressionError("Please enter an expression for f(x).")
     text = text.strip()
 
-    # Basic safety check: only allow known names/operators.
     try:
         tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
     except Exception as exc:
