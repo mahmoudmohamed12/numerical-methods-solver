@@ -150,7 +150,7 @@ class MainWindow(QMainWindow):
             button = QPushButton(text)
             button.setObjectName("NavButton")
             button.setCheckable(True)
-            button.clicked.connect(lambda checked, i=index: self._switch_page(i))
+            button.clicked.connect(self._make_nav_handler(index))
             self.nav_buttons.append(button)
             layout.addWidget(button)
 
@@ -159,6 +159,12 @@ class MainWindow(QMainWindow):
         footer.setObjectName("SideFooter")
         layout.addWidget(footer)
         return sidebar
+
+    def _make_nav_handler(self, index):
+        def handler(checked=False):
+            self._switch_page(index)
+
+        return handler
 
     def _switch_page(self, index):
         for i, button in enumerate(self.nav_buttons):

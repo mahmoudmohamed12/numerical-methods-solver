@@ -21,28 +21,20 @@ from solvers import LinearSolver, RootSolver, extract_root, make_function
 # --------------------------------------------------------------------------
 
 def fmt_number(value):
-    """Format scalars compactly; pass strings (like '-') through."""
+    """Format numbers for display; keep strings like '-' as-is."""
     if isinstance(value, str):
         return value
     try:
-        return f"{float(value):.10g}"
-    except (TypeError, ValueError):
+        return f"{float(value):.6g}"
+    except Exception:
         return str(value)
-
-
-def fmt_vector(value):
-    arr = np.atleast_1d(np.asarray(value, dtype=float))
-    return "[" + ", ".join(f"{x:.6g}" for x in arr) + "]"
 
 
 def fmt_cell(value):
     if isinstance(value, np.ndarray):
-        return fmt_vector(value)
-    if isinstance(value, (list, tuple)) and value and not isinstance(value[0], str):
-        try:
-            return fmt_vector(value)
-        except (TypeError, ValueError):
-            pass
+        return "[" + ", ".join(f"{x:.6g}" for x in value.flat) + "]"
+    if isinstance(value, (list, tuple)):
+        return "[" + ", ".join(f"{float(x):.6g}" for x in value) + "]"
     return fmt_number(value)
 
 
@@ -293,8 +285,11 @@ class RootFindingPage(QWidget):
         if not self._results:
             return
 
-        self.comparison.load_results(self._results, lambda r: fmt_number(extract_root(r)))
+        self.comparison.load_results(self._results, self._root_solution_text)
         self.history.load_results(self._results)
+
+    def _root_solution_text(self, result):
+        return fmt_number(extract_root(result))
 
 
 # --------------------------------------------------------------------------
@@ -457,6 +452,8 @@ class LinearSystemsPage(QWidget):
         if not self._results:
             return
 
-        self.comparison.load_results(
-            self._results, lambda r: fmt_vector(np.asarray(r.value, dtype=float)))
+        self.comparison.load_results(self._results, self._vector_solution_text)
         self.history.load_results(self._results)
+
+    def _vector_solution_text(self, result):
+        return fmt_cell(np.asarray(result.value, dtype=float))
